@@ -93,19 +93,33 @@ class Room:
                 self.spawn_points.append((x, y))
 
     def add_decor(self, biome):
+        """Seeded room dressing: props are visual only and never alter collision."""
         r = self.rng
         choices = {
-            "forest": ("crack", "bones", "mushroom", "mushroom", "rubble"),
-            "catacombs": ("crack", "bones", "bones", "rubble", "crystal"),
-            "caverns": ("crack", "crystal", "crystal", "rubble", "bones"),
-            "citadel": ("crack", "crystal", "rubble", "bones"),
-            "fortress": ("crack", "bones", "rubble", "rubble"),
-            "abyss": ("crack", "crystal", "crystal", "bones"),
-        }.get(biome, ("crack", "bones", "mushroom", "rubble"))
-        for _ in range(r.randint(6, 12)):
+            "forest": ("crack", "bones", "mushroom", "mushroom", "rubble", "web"),
+            "catacombs": ("crack", "bones", "bones", "rubble", "crystal", "web", "rune"),
+            "caverns": ("crack", "crystal", "crystal", "rubble", "bones", "rune"),
+            "citadel": ("crack", "crystal", "rubble", "bones", "rune", "chains"),
+            "fortress": ("crack", "bones", "rubble", "rubble", "chains", "web"),
+            "abyss": ("crack", "crystal", "crystal", "bones", "rune", "web"),
+        }.get(biome, ("crack", "bones", "mushroom", "rubble", "web"))
+
+        for _ in range(r.randint(9, 16)):
             x, y = r.randint(2, self.tw - 3), r.randint(2, self.th - 3)
             if self.tiles[y][x] == 0:
                 self.decor.append((x * S.TILE + 8, y * S.TILE + 8, r.choice(choices)))
+
+        # Wall torches give the room a readable perimeter and a warm focal glow.
+        for y in range(3, self.th - 2, 4):
+            for x in (1, self.tw - 2):
+                if self.tiles[y][x] in (1, 2):
+                    self.decor.append((x * S.TILE + 8, y * S.TILE + 8, "torch"))
+
+        # Important rooms receive a distinct central floor emblem.
+        if self.kind in ("start", "treasure", "elite", "miniboss", "boss", "heal"):
+            mx, my = self.tw // 2, self.th // 2
+            if self.tiles[my][mx] == 0:
+                self.decor.append((mx * S.TILE + 8, my * S.TILE + 8, "landmark"))
 
     def tile_at(self, wx, wy, ox, oy):
         tx, ty = int((wx - ox) // S.TILE), int((wy - oy) // S.TILE)
@@ -233,6 +247,30 @@ class Room:
                 elif kind == "rubble":
                     pygame.draw.polygon(surf, (91, 88, 96), ((sx - 3, sy + 2), (sx, sy - 2), (sx + 3, sy + 2)))
                     pygame.draw.polygon(surf, (65, 62, 71), ((sx + 1, sy + 3), (sx + 4, sy), (sx + 6, sy + 3)))
+                elif kind == "web":
+                    pygame.draw.line(surf, (105, 108, 119), (sx - 5, sy - 4), (sx + 5, sy + 4), 1)
+                    pygame.draw.line(surf, (105, 108, 119), (sx + 5, sy - 4), (sx - 5, sy + 4), 1)
+                    pygame.draw.line(surf, (105, 108, 119), (sx - 4, sy), (sx + 4, sy), 1)
+                elif kind == "rune":
+                    pygame.draw.circle(surf, (68, 58, 83), (sx, sy), 5, 1)
+                    pygame.draw.line(surf, (120, 103, 166), (sx, sy - 4), (sx + 3, sy + 3), 1)
+                    pygame.draw.line(surf, (120, 103, 166), (sx + 3, sy + 3), (sx - 3, sy + 2), 1)
+                    surf.set_at((sx, sy), (184, 157, 224))
+                elif kind == "chains":
+                    for link in range(3):
+                        pygame.draw.ellipse(surf, (77, 79, 88), (sx + link - 2, sy - 4 + link * 3, 4, 5), 1)
+                elif kind == "torch":
+                    flicker = (pygame.time.get_ticks() // 95 + self.rid * 7 + sx) % 3
+                    pygame.draw.rect(surf, (91, 57, 36), (sx - 1, sy - 1, 3, 6))
+                    pygame.draw.polygon(surf, (255, 119 + flicker * 12, 42),
+                                        ((sx - 3, sy - 2), (sx, sy - 9 - flicker), (sx + 3, sy - 2)))
+                    pygame.draw.line(surf, (255, 220, 132), (sx, sy - 6), (sx, sy - 3), 1)
+                elif kind == "landmark":
+                    pygame.draw.circle(surf, (65, 54, 75), (sx, sy), 12, 1)
+                    pygame.draw.circle(surf, (105, 83, 126), (sx, sy), 8, 1)
+                    pygame.draw.polygon(surf, (139, 111, 174),
+                                        ((sx, sy - 6), (sx + 5, sy), (sx, sy + 6), (sx - 5, sy)))
+                    pygame.draw.circle(surf, (218, 192, 245), (sx, sy), 2)
 
         # Door thresholds are visually distinct and remain open for transitions.
         for direction in self.doors:
