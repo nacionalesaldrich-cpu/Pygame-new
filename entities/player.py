@@ -75,8 +75,8 @@ class PlayerStats:
         b.setdefault("damage_taken_mult", 0.0)
         self.cache = b
 
-    def get(self, key):
-        return self.cache.get(key, 0)
+    def get(self, key, default=0):
+        return self.cache.get(key, default)
 
 
 class Player(Entity):
