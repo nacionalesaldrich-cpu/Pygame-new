@@ -258,7 +258,8 @@ class DungeonScene(Scene):
             self.audio.stop_music()
             self.audio.play("victory")
             result = {"victory": True, "time": self.run_time, "gold": self.player.coins,
-                      "kills": self.run_stats["kills"], "boss": True,
+                      "kills": self.run_stats["kills"],
+                      "boss": self.boss.bid if self.boss else None,
                       "character": self.char_id,
                       "weapons": list(self.run_stats["weapons_found"]),
                       "relics": list(self.run_stats["relics_found"])}
@@ -360,8 +361,6 @@ class DungeonScene(Scene):
         self.enemies = [e for e in self.enemies if not e.dead]
         if self.boss and not self.boss.dead:
             self.boss.update(dt, self.player, room, self.room_ox, self.room_oy)
-        if self.player.turret:
-            self.player.turret.update(dt)
         targets = [e for e in self.enemies if not e.dead]
         if self.boss and not self.boss.dead:
             targets.append(self.boss)
