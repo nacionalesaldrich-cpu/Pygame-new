@@ -25,7 +25,7 @@ class Minimap:
         self.selected_room = None
         self.zoom = 1.0
         self._layout = {}
-        self._layout_rect = pygame.Rect(36, 56, S.INTERNAL_W - 72, S.INTERNAL_H - 126)
+        self._layout_rect = pygame.Rect(36, 56, S.INTERNAL_W - 72, S.INTERNAL_H - 114)
 
     @staticmethod
     def normalize_pos(pos):
