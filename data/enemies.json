@@ -1,0 +1,14 @@
+{
+  "goblin_warrior": {"name": "Goblin Warrior", "type": "melee", "hp": 30, "speed": 70, "dmg": 8, "atk_range": 16, "atk_cd": 1.0, "color": [110, 160, 80], "size": 6, "gold": 3, "xp": 5, "tier": 0},
+  "skeleton_fighter": {"name": "Skeleton Fighter", "type": "melee", "hp": 40, "speed": 60, "dmg": 10, "atk_range": 18, "atk_cd": 1.1, "color": [220, 220, 200], "size": 6, "gold": 4, "xp": 6, "tier": 1},
+  "cave_beast": {"name": "Cave Beast", "type": "melee", "hp": 60, "speed": 90, "dmg": 12, "atk_range": 16, "atk_cd": 0.9, "color": [150, 90, 60], "size": 8, "gold": 5, "xp": 8, "tier": 1, "charge": true},
+  "shadow_stalker": {"name": "Shadow Stalker", "type": "melee", "hp": 45, "speed": 110, "dmg": 14, "atk_range": 18, "atk_cd": 0.8, "color": [90, 80, 120], "size": 6, "gold": 7, "xp": 10, "tier": 3, "teleport": true},
+  "goblin_archer": {"name": "Goblin Archer", "type": "ranged", "hp": 25, "speed": 55, "dmg": 7, "atk_range": 140, "atk_cd": 1.6, "color": [130, 170, 90], "size": 6, "gold": 4, "xp": 6, "tier": 0, "pspeed": 180, "keep_dist": 90},
+  "dark_mage": {"name": "Dark Mage", "type": "ranged", "hp": 35, "speed": 50, "dmg": 11, "atk_range": 160, "atk_cd": 2.0, "color": [140, 90, 180], "size": 6, "gold": 6, "xp": 9, "tier": 2, "pspeed": 150, "keep_dist": 100, "volley": 3},
+  "crystal_shooter": {"name": "Crystal Shooter", "type": "ranged", "hp": 45, "speed": 40, "dmg": 13, "atk_range": 170, "atk_cd": 2.2, "color": [120, 200, 210], "size": 7, "gold": 7, "xp": 10, "tier": 3, "pspeed": 200, "keep_dist": 110, "spread_shots": 3},
+  "void_caster": {"name": "Void Caster", "type": "ranged", "hp": 55, "speed": 60, "dmg": 15, "atk_range": 180, "atk_cd": 2.4, "color": [110, 60, 140], "size": 7, "gold": 9, "xp": 13, "tier": 5, "pspeed": 170, "keep_dist": 120, "volley": 3},
+  "exploding_slime": {"name": "Exploding Slime", "type": "special", "hp": 30, "speed": 65, "dmg": 20, "atk_range": 24, "atk_cd": 1.0, "color": [170, 200, 90], "size": 7, "gold": 5, "xp": 7, "tier": 0, "explode": true},
+  "armored_guardian": {"name": "Armored Guardian", "type": "special", "hp": 90, "speed": 45, "dmg": 16, "atk_range": 20, "atk_cd": 1.4, "color": [160, 160, 175], "size": 9, "gold": 12, "xp": 16, "tier": 4, "armor": 4},
+  "summoner": {"name": "Summoner", "type": "special", "hp": 50, "speed": 50, "dmg": 8, "atk_range": 150, "atk_cd": 3.5, "color": [200, 120, 160], "size": 7, "gold": 10, "xp": 14, "tier": 4, "summons": "goblin_warrior", "summon_max": 3, "keep_dist": 120},
+  "phantom": {"name": "Teleporting Phantom", "type": "special", "hp": 40, "speed": 75, "dmg": 13, "atk_range": 18, "atk_cd": 1.0, "color": [180, 180, 230], "size": 6, "gold": 8, "xp": 12, "tier": 5, "teleport": true}
+}

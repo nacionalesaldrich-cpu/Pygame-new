@@ -1,0 +1,92 @@
+{
+  "vanguard": {
+    "name": "The Vanguard",
+    "role": "Balanced fighter",
+    "desc": "A guild veteran who holds the line with sword and shield. Reliable in every dungeon.",
+    "color": [220, 130, 70],
+    "stats": {"max_hp": 100, "armor": 2, "speed": 95, "crit_chance": 0.10, "crit_mult": 1.6, "dmg_mult": 1.0},
+    "skill": {"name": "Blade Whirl", "desc": "Spin attack dealing 250% weapon damage around you and knocking enemies back.", "cost": 0, "cooldown": 5.0},
+    "passive": {"name": "Bulwark", "desc": "Take 15% less damage while above half health."},
+    "start_weapon": "rust_blade",
+    "unlock": "Default character.",
+    "mastery": [
+      {"name": "Iron Skin", "desc": "+1 armor per level.", "levels": 3, "per_level": {"armor": 1}},
+      {"name": "Riposte", "desc": "+8% melee damage per level.", "levels": 3, "per_level": {"dmg_mult": 0.08}}
+    ]
+  },
+  "gunslinger": {
+    "name": "The Gunslinger",
+    "role": "Ranged damage dealer",
+    "desc": "Quick on the trigger, quicker on the draw. Fragile but deadly.",
+    "color": [230, 210, 120],
+    "stats": {"max_hp": 75, "armor": 0, "speed": 105, "crit_chance": 0.20, "crit_mult": 1.8, "dmg_mult": 1.0},
+    "skill": {"name": "Bullet Storm", "desc": "Fire rapidly at double attack speed for 4 seconds.", "cost": 0, "cooldown": 8.0},
+    "passive": {"name": "Deadeye", "desc": "+10% critical chance with ranged weapons."},
+    "start_weapon": "dusty_revolver",
+    "unlock": "Default character.",
+    "mastery": [
+      {"name": "Fast Hands", "desc": "-12% reload time per level.", "levels": 3, "per_level": {"reload_mult": -0.12}},
+      {"name": "Marksman", "desc": "+5% critical chance per level.", "levels": 3, "per_level": {"crit_chance": 0.05}}
+    ]
+  },
+  "arcanist": {
+    "name": "The Arcanist",
+    "role": "Magical damage dealer",
+    "desc": "A scholar of the shattered seals who bends elemental forces against the depths.",
+    "color": [130, 110, 230],
+    "stats": {"max_hp": 80, "armor": 0, "speed": 95, "crit_chance": 0.10, "crit_mult": 1.7, "dmg_mult": 1.0},
+    "skill": {"name": "Elemental Nova", "desc": "Blast all nearby enemies with elemental damage and burn them.", "cost": 0, "cooldown": 7.0},
+    "passive": {"name": "Attunement", "desc": "+20% elemental damage."},
+    "start_weapon": "ember_wand",
+    "unlock": "Defeat the Bone Sovereign.",
+    "mastery": [
+      {"name": "Deep Wells", "desc": "+15% skill charge rate per level.", "levels": 3, "per_level": {"skill_rate": 0.15}},
+      {"name": "Elemental Focus", "desc": "+10% elemental damage per level.", "levels": 3, "per_level": {"elemental_mult": 0.10}}
+    ]
+  },
+  "shadow": {
+    "name": "The Shadow",
+    "role": "Assassin",
+    "desc": "A former thief who moves between the cracks of light. Strikes where it hurts.",
+    "color": [140, 150, 170],
+    "stats": {"max_hp": 70, "armor": 0, "speed": 120, "crit_chance": 0.15, "crit_mult": 2.2, "dmg_mult": 1.0},
+    "skill": {"name": "Blink", "desc": "Teleport toward the cursor and gain 2 seconds of invisibility.", "cost": 0, "cooldown": 5.0},
+    "passive": {"name": "Opportunist", "desc": "+50% damage to enemies that have not been hit recently."},
+    "start_weapon": "twin_daggers",
+    "unlock": "Defeat 150 enemies in total.",
+    "mastery": [
+      {"name": "Fleet Foot", "desc": "+8 speed per level.", "levels": 3, "per_level": {"speed": 8}},
+      {"name": "Assassinate", "desc": "+15% critical damage per level.", "levels": 3, "per_level": {"crit_mult": 0.15}}
+    ]
+  },
+  "engineer": {
+    "name": "The Engineer",
+    "role": "Tactician",
+    "desc": "Builds automated turrets and gadgets. Prefers solving problems with machinery.",
+    "color": [120, 200, 180],
+    "stats": {"max_hp": 90, "armor": 1, "speed": 95, "crit_chance": 0.10, "crit_mult": 1.6, "dmg_mult": 1.0},
+    "skill": {"name": "Deploy Turret", "desc": "Place an auto-targeting turret that fires at nearby enemies for 8 seconds.", "cost": 0, "cooldown": 9.0},
+    "passive": {"name": "Field Repair", "desc": "Slowly regenerate health (1 HP per 2 seconds)."},
+    "start_weapon": "scrap_rifle",
+    "unlock": "Defeat the Rootbound King.",
+    "mastery": [
+      {"name": "Overclock", "desc": "Turret lasts 2s longer per level.", "levels": 3, "per_level": {"turret_time": 2}},
+      {"name": "Spare Parts", "desc": "+10 max HP per level.", "levels": 3, "per_level": {"max_hp": 10}}
+    ]
+  },
+  "warden": {
+    "name": "The Warden",
+    "role": "Defensive bulwark",
+    "desc": "A prison keeper who walked into the dungeons and never truly left. Absorbs punishment.",
+    "color": [170, 160, 130],
+    "stats": {"max_hp": 130, "armor": 4, "speed": 80, "crit_chance": 0.05, "crit_mult": 1.5, "dmg_mult": 0.95},
+    "skill": {"name": "Sanctuary", "desc": "Raise a barrier that blocks all damage for 3 seconds.", "cost": 0, "cooldown": 10.0},
+    "passive": {"name": "Stalwart", "desc": "Gain 20% of armor as bonus damage."},
+    "start_weapon": "iron_maul",
+    "unlock": "Complete a run with any 3 different characters.",
+    "mastery": [
+      {"name": "Juggernaut", "desc": "+2 armor per level.", "levels": 3, "per_level": {"armor": 2}},
+      {"name": "Last Stand", "desc": "+20% damage while below 30% HP, per level.", "levels": 3, "per_level": {"low_hp_dmg": 0.2}}
+    ]
+  }
+}
