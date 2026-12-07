@@ -70,8 +70,8 @@ class AssetManager:
             pygame.draw.rect(surf, dark, (5 + lean, 10, 6, 2))
             pygame.draw.rect(surf, skin, (5 + lean, 2, 6, 5))
             pygame.draw.rect(surf, dark, (5 + lean, 2, 6, 2))
-            pygame.draw.pixel(surf, (20, 20, 30), (7 + lean, 5))
-            pygame.draw.pixel(surf, (20, 20, 30), (9 + lean, 5))
+            surf.set_at((7 + lean, 5), (20, 20, 30))
+            surf.set_at((9 + lean, 5), (20, 20, 30))
             pygame.draw.rect(surf, light, (10 + lean + arm, 7, 2, 3))
             return surf
 
