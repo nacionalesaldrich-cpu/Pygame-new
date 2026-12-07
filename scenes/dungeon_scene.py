@@ -289,9 +289,10 @@ class DungeonScene(Scene):
 
     # ---------- input ----------
     def handle_event(self, event):
-        if self.map_open and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            self.minimap.handle_click((event.pos[0] // S.SCALE, event.pos[1] // S.SCALE))
-            return
+        if self.map_open:
+            self.minimap.handle_event(event)
+            if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION, pygame.MOUSEWHEEL):
+                return
         if self.victory or self.defeat:
             from scenes.results_scene import ResultsScene
             if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_ESCAPE, pygame.K_SPACE):
@@ -302,6 +303,8 @@ class DungeonScene(Scene):
             if event.key in (pygame.K_m, pygame.K_TAB):
                 self.map_open = not self.map_open
                 self.minimap.open = self.map_open
+                if self.map_open:
+                    self.minimap.prepare_layout()
                 return
             if self.map_open and event.key == pygame.K_ESCAPE:
                 self.map_open = False
