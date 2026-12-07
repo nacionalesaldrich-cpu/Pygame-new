@@ -2,6 +2,7 @@
 import os
 import json
 import copy
+import tempfile
 
 import settings as S
 
@@ -37,31 +38,53 @@ class SaveManager:
         self.data = default_save()
         self.load()
 
+    @staticmethod
+    def _merge_defaults(defaults, loaded):
+        """Recursively merge a save into defaults without sharing mutable objects."""
+        merged = copy.deepcopy(defaults)
+        for key, value in loaded.items():
+            if key not in merged:
+                continue
+            if isinstance(merged[key], dict) and isinstance(value, dict):
+                merged[key] = SaveManager._merge_defaults(merged[key], value)
+            elif isinstance(value, type(merged[key])) or (
+                isinstance(merged[key], (int, float)) and isinstance(value, (int, float))
+            ):
+                merged[key] = value
+        return merged
+
     def load(self):
         try:
             with open(S.SAVE_PATH, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
             if not isinstance(loaded, dict) or loaded.get("version", 0) > SAVE_VERSION:
                 raise ValueError("incompatible save")
-            base = default_save()
-            # merge: keep defaults for missing keys, take loaded for known keys
-            for key, val in loaded.items():
-                if key in base:
-                    if isinstance(base[key], dict) and isinstance(val, dict):
-                        base[key].update(val)
-                    else:
-                        base[key] = val
-            self.data = base
-        except (OSError, ValueError):
+            self.data = self._merge_defaults(default_save(), loaded)
+            self.data["version"] = SAVE_VERSION
+        except (OSError, ValueError, TypeError):
+            # A corrupt or incompatible save should not prevent a fresh run.
             self.data = default_save()
 
     def save(self):
+        """Write to a temporary file first to avoid corrupting a save on interruption."""
+        temp_path = None
         try:
             os.makedirs(S.SAVE_DIR, exist_ok=True)
-            with open(S.SAVE_PATH, "w", encoding="utf-8") as f:
+            fd, temp_path = tempfile.mkstemp(
+                prefix="save_", suffix=".tmp", dir=S.SAVE_DIR
+            )
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(self.data, f, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temp_path, S.SAVE_PATH)
             return True
-        except OSError:
+        except (OSError, TypeError, ValueError):
+            if temp_path and os.path.exists(temp_path):
+                try:
+                    os.remove(temp_path)
+                except OSError:
+                    pass
             return False
 
     def get(self, key, default=None):
