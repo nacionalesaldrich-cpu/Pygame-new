@@ -111,7 +111,7 @@ class Room:
 
         # Wall torches give the room a readable perimeter and a warm focal glow.
         for y in range(3, self.th - 2, 4):
-            for x in (1, self.tw - 2):
+            for x in (0, self.tw - 1):
                 if self.tiles[y][x] in (1, 2):
                     self.decor.append((x * S.TILE + 8, y * S.TILE + 8, "torch"))
 
