@@ -220,7 +220,7 @@ class Room:
                     pygame.draw.line(surf, (30, 29, 36), (sx, sy + 2), (sx + 5, sy + 4), 1)
                     pygame.draw.line(surf, (30, 29, 36), (sx + 5, sy + 4), (sx + 3, sy + 7), 1)
                 elif kind == "bones":
-                    pygame.draw.line(surf, (194, 188, 171), (sx - 3, sy, sx + 3, sy + 2), 2)
+                    pygame.draw.line(surf, (194, 188, 171), (sx - 3, sy), (sx + 3, sy + 2), 2)
                     pygame.draw.circle(surf, (220, 213, 194), (sx - 3, sy), 2)
                     pygame.draw.circle(surf, (220, 213, 194), (sx + 3, sy + 2), 2)
                 elif kind == "mushroom":
