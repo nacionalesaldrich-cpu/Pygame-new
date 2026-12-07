@@ -1,6 +1,7 @@
-"""Room: grid-based tile map with obstacles, hazards, decorations, spawn points, doors."""
+"""Room: grid-based tile map with procedural stonework, hazards and biome dressing."""
 import random
 
+import pygame
 import settings as S
 
 
@@ -12,7 +13,8 @@ class Room:
         self.kind = kind
         self.tw = tile_w
         self.th = tile_h
-        # tile values: 0 floor, 1 wall, 2 wall_top(decor), 3 lava, 4 poison, 5 water, 6 spikes, 7 rubble
+        # 0 floor, 1 wall, 2 upper wall, 3 lava, 4 poison, 5 water,
+        # 6 spikes, 7 breakable rubble.
         self.tiles = [[0] * tile_w for _ in range(tile_h)]
         self.doors = {}
         self.visited = False
@@ -43,49 +45,44 @@ class Room:
         if dir_char in ("N", "S"):
             y = 0 if dir_char == "N" else self.th - 1
             x = self.tw // 2
-            self.tiles[y][x] = 0
-            self.tiles[y][x + 1] = 0
+            self.tiles[y][x] = self.tiles[y][x + 1] = 0
             if dir_char == "N" and self.th > 3:
-                self.tiles[1][x] = 0
-                self.tiles[1][x + 1] = 0
+                self.tiles[1][x] = self.tiles[1][x + 1] = 0
         else:
             x = 0 if dir_char == "W" else self.tw - 1
             y = self.th // 2
-            self.tiles[y][x] = 0
-            self.tiles[y + 1][x] = 0
+            self.tiles[y][x] = self.tiles[y + 1][x] = 0
 
     def door_world_pos(self, dir_char):
         if dir_char == "N":
-            return (self.w // 2, S.TILE // 2)
+            return self.w // 2, S.TILE // 2
         if dir_char == "S":
-            return (self.w // 2, self.h - S.TILE // 2)
+            return self.w // 2, self.h - S.TILE // 2
         if dir_char == "W":
-            return (S.TILE // 2, self.h // 2)
-        return (self.w - S.TILE // 2, self.h // 2)
+            return S.TILE // 2, self.h // 2
+        return self.w - S.TILE // 2, self.h // 2
 
     def add_obstacles(self, biome, difficulty):
         r = self.rng
-        n_obstacles = r.randint(1, 4) if self.kind in ("combat", "elite") else r.randint(0, 2)
-        for _ in range(n_obstacles):
-            ox = r.randint(3, self.tw - 6)
-            oy = r.randint(3, self.th - 6)
-            w = r.randint(2, 3)
-            h = r.randint(1, 3)
-            for yy in range(oy, oy + h):
-                for xx in range(ox, ox + w):
+        count = r.randint(1, 4) if self.kind in ("combat", "elite") else r.randint(0, 2)
+        for _ in range(count):
+            ox, oy = r.randint(3, self.tw - 6), r.randint(3, self.th - 6)
+            width, height = r.randint(2, 3), r.randint(1, 3)
+            for yy in range(oy, oy + height):
+                for xx in range(ox, ox + width):
                     if 0 < yy < self.th - 1 and 0 < xx < self.tw - 1:
                         self.tiles[yy][xx] = 7 if r.random() < 0.3 else 1
 
     def add_hazards(self, biome):
         r = self.rng
-        hazard_tile = {"caverns": 3, "forest": 4, "catacombs": 6, "citadel": 5,
-                       "abyss": 3, "fortress": 3, "entrance": 6}.get(biome, 6)
+        hazard = {"caverns": 3, "forest": 4, "catacombs": 6, "citadel": 5,
+                  "abyss": 3, "fortress": 3, "entrance": 6}.get(biome, 6)
         for _ in range(r.randint(2, 6)):
-            x = r.randint(3, self.tw - 5)
-            y = r.randint(3, self.th - 4)
-            self.tiles[y][x] = hazard_tile
-            if r.random() < 0.4 and x + 1 < self.tw - 3:
-                self.tiles[y][x + 1] = hazard_tile
+            x, y = r.randint(3, self.tw - 5), r.randint(3, self.th - 4)
+            if self.tiles[y][x] == 0:
+                self.tiles[y][x] = hazard
+                if r.random() < 0.4 and x + 1 < self.tw - 3 and self.tiles[y][x + 1] == 0:
+                    self.tiles[y][x + 1] = hazard
 
     def add_spawns(self, count):
         r = self.rng
@@ -97,97 +94,155 @@ class Room:
 
     def add_decor(self, biome):
         r = self.rng
-        for _ in range(r.randint(3, 8)):
-            x = r.randint(2, self.tw - 3)
-            y = r.randint(2, self.th - 3)
+        choices = {
+            "forest": ("crack", "bones", "mushroom", "mushroom", "rubble"),
+            "catacombs": ("crack", "bones", "bones", "rubble", "crystal"),
+            "caverns": ("crack", "crystal", "crystal", "rubble", "bones"),
+            "citadel": ("crack", "crystal", "rubble", "bones"),
+            "fortress": ("crack", "bones", "rubble", "rubble"),
+            "abyss": ("crack", "crystal", "crystal", "bones"),
+        }.get(biome, ("crack", "bones", "mushroom", "rubble"))
+        for _ in range(r.randint(6, 12)):
+            x, y = r.randint(2, self.tw - 3), r.randint(2, self.th - 3)
             if self.tiles[y][x] == 0:
-                self.decor.append((x * S.TILE + 8, y * S.TILE + 8,
-                                   r.choice(("crack", "bones", "mushroom", "crystal", "rubble"))))
+                self.decor.append((x * S.TILE + 8, y * S.TILE + 8, r.choice(choices)))
 
     def tile_at(self, wx, wy, ox, oy):
-        tx = int((wx - ox) // S.TILE)
-        ty = int((wy - oy) // S.TILE)
+        tx, ty = int((wx - ox) // S.TILE), int((wy - oy) // S.TILE)
         if 0 <= tx < self.tw and 0 <= ty < self.th:
             return self.tiles[ty][tx]
         return 1
 
     def is_solid(self, wx, wy, ox, oy):
-        t = self.tile_at(wx, wy, ox, oy)
-        return t in (1, 2, 7)
+        return self.tile_at(wx, wy, ox, oy) in (1, 2, 7)
 
     def hazard_at(self, wx, wy, ox, oy):
-        t = self.tile_at(wx, wy, ox, oy)
-        return {3: "lava", 4: "poison", 6: "spikes"}.get(t)
+        return {3: "lava", 4: "poison", 6: "spikes"}.get(self.tile_at(wx, wy, ox, oy))
 
     def break_rubble(self, wx, wy, ox, oy):
-        tx = int((wx - ox) // S.TILE)
-        ty = int((wy - oy) // S.TILE)
+        tx, ty = int((wx - ox) // S.TILE), int((wy - oy) // S.TILE)
         if 0 <= tx < self.tw and 0 <= ty < self.th and self.tiles[ty][tx] == 7:
             self.tiles[ty][tx] = 0
             return True
         return False
 
+    def _draw_floor_detail(self, surf, px, py, tx, ty, biome):
+        """Deterministic per-cell details: no flicker and no runtime asset dependency."""
+        value = (tx * 73856093 ^ ty * 19349663 ^ self.rid * 83492791) & 0xffffffff
+        if value % 5 == 0:
+            pygame.draw.line(surf, (35, 33, 40), (px + 3, py + 5), (px + 7, py + 6))
+            pygame.draw.line(surf, (35, 33, 40), (px + 7, py + 6), (px + 9, py + 10))
+        elif value % 5 == 1:
+            pygame.draw.rect(surf, (24, 24, 30), (px + (value >> 4) % 11 + 2,
+                                                    py + (value >> 9) % 11 + 2, 2, 2))
+        if value % 11 == 0:
+            accent = {
+                "forest": (92, 119, 66), "catacombs": (112, 112, 124),
+                "caverns": (130, 67, 58), "citadel": (104, 140, 160),
+                "fortress": (126, 91, 67), "abyss": (94, 70, 130),
+            }.get(biome, (112, 104, 122))
+            pygame.draw.line(surf, accent, (px + 2, py + 13), (px + 5, py + 13))
+
+    def _draw_hazard(self, surf, px, py, tile, tick):
+        T = S.TILE
+        if tile == 6:
+            pygame.draw.rect(surf, (88, 88, 98), (px, py, T, T))
+            for sx in (3, 9):
+                pygame.draw.polygon(surf, (205, 207, 216),
+                                    ((px + sx, py + 13), (px + sx + 2, py + 3), (px + sx + 4, py + 13)))
+                pygame.draw.line(surf, (245, 245, 250), (px + sx + 2, py + 4), (px + sx + 2, py + 11))
+        elif tile == 3:
+            pygame.draw.rect(surf, (104, 38, 25), (px, py, T, T))
+            pygame.draw.rect(surf, (190, 69, 27), (px + 1, py + 4, T - 2, 8))
+            shift = (tick // 180 + px // T + py // T) % 4
+            pygame.draw.line(surf, (255, 177, 66), (px + 2 + shift, py + 9), (px + 8 + shift, py + 6), 2)
+            pygame.draw.line(surf, (255, 220, 112), (px + 8 - shift, py + 12), (px + 13 - shift, py + 10))
+        elif tile == 4:
+            pygame.draw.rect(surf, (34, 72, 38), (px, py, T, T))
+            pygame.draw.ellipse(surf, (67, 139, 57), (px + 2, py + 5, 12, 8))
+            bubble = (tick // 240 + px // T * 3 + py // T) % 5
+            pygame.draw.circle(surf, (145, 211, 94), (px + 4 + bubble * 2, py + 5 - bubble % 2), 1)
+        elif tile == 5:
+            pygame.draw.rect(surf, (32, 58, 105), (px, py, T, T))
+            wave = (tick // 220 + px // T) % 4
+            pygame.draw.line(surf, (95, 155, 205), (px + 2 + wave, py + 5), (px + 9 + wave, py + 5), 1)
+            pygame.draw.line(surf, (64, 118, 177), (px + 4, py + 11), (px + 12, py + 11), 1)
+
     def render(self, surf, tiles, cam, ox, oy):
         cx, cy = cam.offset
-        x0 = max(0, cx // S.TILE - 1)
-        x1 = min(self.tw, (cx + S.INTERNAL_W) // S.TILE + 2)
-        y0 = max(0, cy // S.TILE - 1)
-        y1 = min(self.th, (cy + S.INTERNAL_H) // S.TILE + 2)
         T = S.TILE
-        # Paint a dark void and a continuous stone foundation outside the playable
-        # room. This makes the room read as a real enclosed space instead of
-        # floating tiles against the screen background.
+        # Camera coordinates are world coordinates. Convert them relative to
+        # the room origin; this keeps the rendered tiles aligned with collision.
+        rel_x, rel_y = cx - ox, cy - oy
+        x0 = max(0, rel_x // T - 1)
+        x1 = min(self.tw, (rel_x + S.INTERNAL_W) // T + 2)
+        y0 = max(0, rel_y // T - 1)
+        y1 = min(self.th, (rel_y + S.INTERNAL_H) // T + 2)
         room_left, room_top = ox - cx, oy - cy
-        outer = pygame.Rect(room_left - T, room_top - T,
-                            self.w + T * 2, self.h + T * 2)
-        pygame.draw.rect(surf, (8, 8, 13), outer)
-        pygame.draw.rect(surf, (35, 32, 40), outer, 3)
-        pygame.draw.rect(surf, (82, 76, 88),
-                         (outer.x + 3, outer.y + 3, outer.w - 6, outer.h - 6), 1)
-        lookup = {0: "floor", 1: "wall", 2: "wall_top", 3: "lava", 4: "poison", 5: "water", 7: "wall"}
-        for ty in range(y0, y1):
-            row = self.tiles[ty]
-            for tx in range(x0, x1):
-                t = row[tx]
-                px, py = tx * T - cx, ty * T - cy
-                if t == 6:
-                    surf.blit(tiles["floor"], (px, py))
-                    surf.fill((180, 180, 190), (px + 2, py + 6, 12, 8))
-                    surf.fill((230, 230, 240), (px + 4, py + 2, 2, 6))
-                    surf.fill((230, 230, 240), (px + 8, py + 2, 2, 6))
-                else:
-                    surf.blit(tiles[lookup.get(t, "floor")], (px, py))
-                    if t in (1, 2, 7):
-                        # Beveled masonry seams and highlights give walls depth.
-                        pygame.draw.line(surf, (22, 20, 27), (px, py + T - 1),
-                                         (px + T - 1, py + T - 1))
-                        pygame.draw.line(surf, (22, 20, 27), (px + T - 1, py),
-                                         (px + T - 1, py + T - 1))
-                        if t == 2:
-                            pygame.draw.line(surf, (174, 166, 180),
-                                             (px + 1, py + 1), (px + T - 2, py + 1))
-                            pygame.draw.line(surf, (48, 43, 54),
-                                             (px + 1, py + T - 3), (px + T - 2, py + T - 3))
-                        else:
-                            pygame.draw.line(surf, (145, 137, 150),
-                                             (px + 2, py + 2), (px + T - 3, py + 2))
-                            pygame.draw.rect(surf, (38, 34, 43),
-                                             (px + 2, py + 5, T - 4, T - 8), 1)
-        for (dx, dy, kind) in self.decor:
-            sx, sy = dx - ox - cx, dy - oy - cy
-            if -8 < sx < S.INTERNAL_W and -8 < sy < S.INTERNAL_H:
-                if kind == "crack":
-                    surf.fill((30, 30, 34), (sx, sy, 6, 2))
-                    surf.fill((30, 30, 34), (sx + 4, sy + 2, 2, 4))
-                elif kind == "bones":
-                    surf.fill((210, 205, 190), (sx - 3, sy, 6, 2))
-                    surf.fill((210, 205, 190), (sx - 1, sy - 2, 2, 6))
-                elif kind == "mushroom":
-                    surf.fill((150, 60, 60), (sx, sy, 4, 3))
-                    surf.fill((200, 200, 190), (sx + 1, sy + 3, 2, 3))
-                elif kind == "crystal":
-                    surf.fill((120, 200, 220), (sx, sy - 2, 3, 6))
-                    surf.fill((180, 240, 255), (sx, sy - 2, 1, 3))
-                elif kind == "rubble":
-                    surf.fill((90, 90, 96), (sx - 2, sy, 5, 3))
 
+        # Dark abyss around the room, framed by a layered stone foundation.
+        outer = pygame.Rect(room_left - T, room_top - T, self.w + T * 2, self.h + T * 2)
+        pygame.draw.rect(surf, (7, 7, 12), outer)
+        pygame.draw.rect(surf, (24, 22, 30), outer, border_radius=2)
+        pygame.draw.rect(surf, (66, 60, 72), outer.inflate(-5, -5), 2)
+        pygame.draw.rect(surf, (105, 96, 112), outer.inflate(-9, -9), 1)
+
+        biome = getattr(self, "biome", "entrance")
+        tick = pygame.time.get_ticks()
+        lookup = {0: "floor", 1: "wall", 2: "wall_top", 3: "lava",
+                  4: "poison", 5: "water", 7: "wall"}
+        for ty in range(y0, y1):
+            for tx in range(x0, x1):
+                tile = self.tiles[ty][tx]
+                px, py = ox + tx * T - cx, oy + ty * T - cy
+                if tile in (3, 4, 5, 6):
+                    surf.blit(tiles["floor"], (px, py))
+                    self._draw_hazard(surf, px, py, tile, tick)
+                else:
+                    surf.blit(tiles[lookup.get(tile, "floor")], (px, py))
+                    if tile == 0:
+                        self._draw_floor_detail(surf, px, py, tx, ty, biome)
+                    elif tile in (1, 2, 7):
+                        # Chunked masonry with bevels, mortar and chipped edges.
+                        pygame.draw.line(surf, (20, 18, 25), (px, py + T - 1), (px + T - 1, py + T - 1))
+                        pygame.draw.line(surf, (20, 18, 25), (px + T - 1, py), (px + T - 1, py + T - 1))
+                        highlight = (174, 166, 180) if tile == 2 else (145, 137, 150)
+                        pygame.draw.line(surf, highlight, (px + 2, py + 2), (px + T - 3, py + 2))
+                        pygame.draw.rect(surf, (38, 34, 43), (px + 2, py + 5, T - 4, T - 8), 1)
+                        if (tx + ty) % 3 == 0:
+                            pygame.draw.line(surf, (52, 47, 57), (px + 4, py + 8), (px + 7, py + 10))
+
+        # Room-specific dressing. Decorations are placed only on walkable floor.
+        for dx, dy, kind in self.decor:
+            sx, sy = dx + ox - cx - 8, dy + oy - cy - 8
+            if -10 < sx < S.INTERNAL_W and -10 < sy < S.INTERNAL_H:
+                if kind == "crack":
+                    pygame.draw.line(surf, (30, 29, 36), (sx, sy + 2), (sx + 5, sy + 4), 1)
+                    pygame.draw.line(surf, (30, 29, 36), (sx + 5, sy + 4), (sx + 3, sy + 7), 1)
+                elif kind == "bones":
+                    pygame.draw.line(surf, (194, 188, 171), (sx - 3, sy, sx + 3, sy + 2), 2)
+                    pygame.draw.circle(surf, (220, 213, 194), (sx - 3, sy), 2)
+                    pygame.draw.circle(surf, (220, 213, 194), (sx + 3, sy + 2), 2)
+                elif kind == "mushroom":
+                    pygame.draw.rect(surf, (202, 190, 158), (sx + 1, sy + 2, 3, 5))
+                    pygame.draw.ellipse(surf, (153, 58, 68), (sx - 1, sy - 1, 7, 5))
+                    surf.set_at((sx + 1, sy), (244, 207, 176))
+                elif kind == "crystal":
+                    pygame.draw.polygon(surf, (80, 151, 180), ((sx, sy + 5), (sx + 2, sy - 3), (sx + 5, sy + 5)))
+                    pygame.draw.line(surf, (183, 235, 245), (sx + 2, sy - 2), (sx + 2, sy + 3))
+                elif kind == "rubble":
+                    pygame.draw.polygon(surf, (91, 88, 96), ((sx - 3, sy + 2), (sx, sy - 2), (sx + 3, sy + 2)))
+                    pygame.draw.polygon(surf, (65, 62, 71), ((sx + 1, sy + 3), (sx + 4, sy), (sx + 6, sy + 3)))
+
+        # Door thresholds are visually distinct and remain open for transitions.
+        for direction in self.doors:
+            if direction in ("N", "S"):
+                dx = self.w // 2 - cx + ox
+                dy = (0 if direction == "N" else self.h - T) + oy - cy
+                pygame.draw.rect(surf, (32, 26, 27), (dx, dy, T * 2, T))
+                pygame.draw.line(surf, (174, 137, 83), (dx + 1, dy + 1), (dx + T * 2 - 2, dy + 1), 1)
+            else:
+                dx = (0 if direction == "W" else self.w - T) + ox - cx
+                dy = self.h // 2 - cy + oy
+                pygame.draw.rect(surf, (32, 26, 27), (dx, dy, T, T * 2))
+                pygame.draw.line(surf, (174, 137, 83), (dx + 1, dy + 1), (dx + 1, dy + T * 2 - 2), 1)
