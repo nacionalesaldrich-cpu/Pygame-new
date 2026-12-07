@@ -61,12 +61,15 @@ class StatusContainer:
         return self.effects.get(kind) if self.has(kind) else None
 
     def update(self, dt):
+        """Advance effects and return damage for the portion of time they were active."""
         dots = []
+        dt = max(0.0, float(dt))
         for k in list(self.effects):
             e = self.effects[k]
+            active_dt = min(dt, max(0.0, e.duration))
             dmg = e.tick(dt)
-            if dmg is not None:
-                dots.append((k, dmg * dt))
+            if dmg is not None and active_dt > 0:
+                dots.append((k, dmg * active_dt))
             if e.duration <= 0:
                 del self.effects[k]
         return dots  # list of (kind, damage_amount)
