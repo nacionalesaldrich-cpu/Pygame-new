@@ -3,6 +3,7 @@ import os
 import math
 import random
 import json
+import logging
 
 import pygame
 
@@ -32,9 +33,16 @@ class AssetManager:
         path = os.path.join(S.DATA_DIR, name + ".json")
         try:
             with open(path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except (OSError, ValueError):
-            return {}
+                data = json.load(f)
+            if not isinstance(data, dict):
+                raise ValueError("expected a JSON object at the top level")
+            return data
+        except (OSError, ValueError) as exc:
+            # These data files define the playable content. Failing loudly here
+            # is more useful than allowing a later, unrelated KeyError in-game.
+            raise RuntimeError(
+                f"Unable to load required game data '{path}': {exc}"
+            ) from exc
 
     def _load_data(self):
         for key in ("characters", "weapons", "enemies", "bosses", "relics", "talents"):
