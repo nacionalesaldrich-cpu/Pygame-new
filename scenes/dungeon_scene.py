@@ -76,6 +76,7 @@ class DungeonScene(Scene):
         self.defeat = False
         # mouse tracking
         self.mouse_world = (0, 0)
+        self.map_open = False
 
     def _place_player_start(self):
         if self.current_room:
@@ -288,6 +289,9 @@ class DungeonScene(Scene):
 
     # ---------- input ----------
     def handle_event(self, event):
+        if self.map_open and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            self.minimap.handle_click((event.pos[0] // S.SCALE, event.pos[1] // S.SCALE))
+            return
         if self.victory or self.defeat:
             from scenes.results_scene import ResultsScene
             if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_ESCAPE, pygame.K_SPACE):
@@ -295,6 +299,16 @@ class DungeonScene(Scene):
                                                       self.run_time, self.player.coins, self.char_id))
             return
         if event.type == pygame.KEYDOWN:
+            if event.key in (pygame.K_m, pygame.K_TAB):
+                self.map_open = not self.map_open
+                self.minimap.open = self.map_open
+                return
+            if self.map_open and event.key == pygame.K_ESCAPE:
+                self.map_open = False
+                self.minimap.open = False
+                return
+            if self.map_open:
+                return
             if event.key == pygame.K_ESCAPE:
                 from scenes.pause_scene import PauseScene
                 self.game.scenes.push(PauseScene(self.game, self))
@@ -339,6 +353,8 @@ class DungeonScene(Scene):
     # ---------- main update ----------
     def update(self, dt):
         if self.victory or self.defeat:
+            return
+        if self.map_open:
             return
         self.run_time += dt
         input = self.game.input
@@ -540,6 +556,8 @@ class DungeonScene(Scene):
             self.lighting.render(surf, self.cam, ambient=140)
         # UI layer
         self.hud.draw(surf)
+        if self.map_open:
+            self.minimap.draw_full(surf, self.current_room)
         self.notifs.draw(surf)
         # death/victory overlays
         if self.defeat or self.victory:
