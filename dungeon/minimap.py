@@ -22,8 +22,45 @@ class Minimap:
         self.open = False
         self.waypoint = None
         self.hovered = None
+        self.selected_room = None
         self.zoom = 1.0
         self._layout = {}
+        self._layout_rect = pygame.Rect(36, 56, S.INTERNAL_W - 72, S.INTERNAL_H - 126)
+
+    @staticmethod
+    def normalize_pos(pos):
+        x, y = pos
+        if x > S.INTERNAL_W or y > S.INTERNAL_H:
+            x //= S.SCALE
+            y //= S.SCALE
+        return int(x), int(y)
+
+    def prepare_layout(self):
+        self._build_layout(self._layout_rect)
+
+    def handle_event(self, event):
+        if not self.open:
+            return False
+        if event.type == pygame.MOUSEMOTION:
+            self.handle_mouse(self.normalize_pos(event.pos))
+            return True
+        if event.type == pygame.MOUSEWHEEL:
+            self.zoom = max(0.75, min(1.6, self.zoom + event.y * 0.1))
+            self.prepare_layout()
+            return True
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 4:
+                self.zoom = min(1.6, self.zoom + 0.1)
+                self.prepare_layout()
+                return True
+            if event.button == 5:
+                self.zoom = max(0.75, self.zoom - 0.1)
+                self.prepare_layout()
+                return True
+            if event.button == 1:
+                self.handle_click(self.normalize_pos(event.pos))
+                return True
+        return False
 
     def visible_rooms(self):
         visible = set()
@@ -93,11 +130,15 @@ class Minimap:
     def handle_click(self, pos):
         if not self.open:
             return False
+        if not self._layout:
+            self.prepare_layout()
         visible = self.visible_rooms()
-        for key,rect in self._layout.items():
+        for key, rect in self._layout.items():
             if rect.collidepoint(pos) and key in visible:
+                self.selected_room = key
                 self.waypoint = None if self.waypoint == key else key
                 return True
+        self.selected_room = None
         return False
 
     def handle_mouse(self, pos):
@@ -121,6 +162,7 @@ class Minimap:
         seed = small.render("SEED %s | FLOOR %d" % (self.dmap.seed,self.dmap.region_id+1),False,(130,145,170))
         surf.blit(seed,(panel.right-seed.get_width()-14,panel.y+13))
         area = pygame.Rect(panel.x+12,panel.y+34,panel.width-24,panel.height-70)
+        self._layout_rect = area
         self._build_layout(area)
         visible = self.visible_rooms()
         route = self._route((current_room.gx,current_room.gy),self.waypoint) if self.waypoint in visible else []
@@ -148,16 +190,18 @@ class Minimap:
                 pygame.draw.circle(surf,(255,255,255),(rect.centerx,rect.top-5),3)
             if key == self.waypoint:
                 pygame.draw.circle(surf,(255,220,110),(rect.right+2,rect.top-2),4,1)
-        mx,my = pygame.mouse.get_pos()
-        self.handle_mouse((mx//S.SCALE,my//S.SCALE))
-        if self.hovered:
-            room = self.dmap.rooms[self.hovered]
-            info = "%s | %s" % (KIND_NAMES.get(room.kind,"ROOM"),"CLEARED" if room.cleared else "UNCLEARED")
+        self.handle_mouse(self.normalize_pos(pygame.mouse.get_pos()))
+        info_key = self.hovered or self.selected_room
+        if info_key:
+            room = self.dmap.rooms[info_key]
+            state = "CLEARED" if room.cleared else "UNCLEARED"
+            info = "%s ROOM | %s | %s" % (KIND_NAMES.get(room.kind,"UNKNOWN"), state,
+                                           "VISITED" if room.visited else "UNEXPLORED")
             tip = small.render(info,False,(245,230,190))
         else:
-            tip = small.render("CLICK A REVEALED ROOM TO SET / CLEAR WAYPOINT",False,(145,155,175))
+            tip = small.render("CLICK A REVEALED ROOM TO SELECT / SET WAYPOINT",False,(145,155,175))
         surf.blit(tip,(panel.x+14,panel.bottom-29))
         legend = "S START  C COMBAT  E ELITE  $ TREASURE  M SHOP  + SHRINE  ? SECRET  B BOSS"
         surf.blit(small.render(legend,False,(155,165,185)),(panel.x+14,panel.bottom-16))
-        close = small.render("[M / TAB / ESC] CLOSE   [CLICK] WAYPOINT",False,(210,195,155))
+        close = small.render("[M / TAB / ESC] CLOSE   [WHEEL] ZOOM   [CLICK] WAYPOINT",False,(210,195,155))
         surf.blit(close,(panel.right-close.get_width()-14,panel.bottom-16))
