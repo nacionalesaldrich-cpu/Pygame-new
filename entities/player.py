@@ -206,10 +206,12 @@ class Player(Entity):
                 self.status.apply("poison", 2.5, 3)
             elif hz == "spikes":
                 self.take_damage(8, self.x, self.y - 4, source=None, dot=True)
+        # Route damage-over-time through the normal damage pipeline so
+        # shields, revive effects, defeat handling, and death state stay consistent.
         for kind, dmg in self.update_status(dt):
-            self.hp -= dmg
-            if self.hp <= 0:
-                self.hp = 0
+            if self.dead:
+                break
+            self.take_damage(dmg, self.x, self.y, source=None, dot=True)
         self.anim_t += dt
         rate = 8 if self.anim == "walk" else 3
         if self.anim_t > 1 / rate:
