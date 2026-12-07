@@ -36,6 +36,9 @@ class Minimap:
     def _route(self, start, goal):
         if goal is None:
             return []
+        visible = self.visible_rooms()
+        if start not in visible or goal not in visible:
+            return []
         queue = deque([start])
         previous = {start: None}
         while queue:
@@ -46,7 +49,7 @@ class Minimap:
             if room:
                 for _, nxt in self.dmap.neighbors_of(room):
                     key = (nxt.gx, nxt.gy)
-                    if key not in previous:
+                    if key in visible and key not in previous:
                         previous[key] = here
                         queue.append(key)
         if goal not in previous:
