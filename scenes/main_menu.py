@@ -67,8 +67,8 @@ class MainMenu(Scene):
         mpos = pygame.mouse.get_pos()
         scaled = (int(mpos[0] / S.SCALE), int(mpos[1] / S.SCALE))
         for b in self.buttons:
-            if b.update_hover(scaled) and not b.hovered_had:
-                pass
+            # Keep each button's hover state current for drawing and clicking.
+            b.update_hover(scaled)
 
     def draw(self, surf):
         surf.fill((12, 10, 18))
