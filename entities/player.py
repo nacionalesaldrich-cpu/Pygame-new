@@ -362,7 +362,7 @@ class Player(Entity):
             return 0
         if self.dodge_t > 0 and not dot:
             return 0
-        if self.invisible > 0:
+        if self.invisible > 0 and not dot:
             return 0
         st = self.stats
         amt = float(amount)
@@ -382,16 +382,19 @@ class Player(Entity):
         if amt <= 0:
             return 0
         self.hp -= amt
-        self.iframes = S.HURT_IFRAMES
-        self.hurt_flash = 0.2
-        self.anim = "hurt"
-        self.regen_burst_t = 5.0
-        self.regen_burst_rate = st.get("regen_burst", 0)
-        self.scene.audio.play("hurt")
-        self.scene.cam.shake(3, 0.2)
-        self.scene.particles.burst(self.x, self.y, (255, 80, 70), 10)
-        self.scene.particles.damage(self.x, self.y, amt, False)
-        if source is not None and st.get("thorns") and hasattr(source, "take_damage"):
+        # Damage-over-time should still respect shields and defeat/revive logic,
+        # but must not spam hit sounds, camera shake, or hurt animations every frame.
+        if not dot:
+            self.iframes = S.HURT_IFRAMES
+            self.hurt_flash = 0.2
+            self.anim = "hurt"
+            self.regen_burst_t = 5.0
+            self.regen_burst_rate = st.get("regen_burst", 0)
+            self.scene.audio.play("hurt")
+            self.scene.cam.shake(3, 0.2)
+            self.scene.particles.burst(self.x, self.y, (255, 80, 70), 10)
+            self.scene.particles.damage(self.x, self.y, amt, False)
+        if not dot and source is not None and st.get("thorns") and hasattr(source, "take_damage"):
             source.take_damage(int(st.get("thorns")), self.x, self.y, source=self, dot=True)
         if self.hp <= 0:
             if st.get("revive") and not self.revived:
