@@ -134,18 +134,45 @@ class Room:
         y0 = max(0, cy // S.TILE - 1)
         y1 = min(self.th, (cy + S.INTERNAL_H) // S.TILE + 2)
         T = S.TILE
+        # Paint a dark void and a continuous stone foundation outside the playable
+        # room. This makes the room read as a real enclosed space instead of
+        # floating tiles against the screen background.
+        room_left, room_top = ox - cx, oy - cy
+        outer = pygame.Rect(room_left - T, room_top - T,
+                            self.w + T * 2, self.h + T * 2)
+        pygame.draw.rect(surf, (8, 8, 13), outer)
+        pygame.draw.rect(surf, (35, 32, 40), outer, 3)
+        pygame.draw.rect(surf, (82, 76, 88),
+                         (outer.x + 3, outer.y + 3, outer.w - 6, outer.h - 6), 1)
         lookup = {0: "floor", 1: "wall", 2: "wall_top", 3: "lava", 4: "poison", 5: "water", 7: "wall"}
         for ty in range(y0, y1):
             row = self.tiles[ty]
             for tx in range(x0, x1):
                 t = row[tx]
+                px, py = tx * T - cx, ty * T - cy
                 if t == 6:
-                    surf.blit(tiles["floor"], (tx * T - cx, ty * T - cy))
-                    surf.fill((180, 180, 190), (tx * T - cx + 2, ty * T - cy + 6, 12, 8))
-                    surf.fill((230, 230, 240), (tx * T - cx + 4, ty * T - cy + 2, 2, 6))
-                    surf.fill((230, 230, 240), (tx * T - cx + 8, ty * T - cy + 2, 2, 6))
+                    surf.blit(tiles["floor"], (px, py))
+                    surf.fill((180, 180, 190), (px + 2, py + 6, 12, 8))
+                    surf.fill((230, 230, 240), (px + 4, py + 2, 2, 6))
+                    surf.fill((230, 230, 240), (px + 8, py + 2, 2, 6))
                 else:
-                    surf.blit(tiles[lookup.get(t, "floor")], (tx * T - cx, ty * T - cy))
+                    surf.blit(tiles[lookup.get(t, "floor")], (px, py))
+                    if t in (1, 2, 7):
+                        # Beveled masonry seams and highlights give walls depth.
+                        pygame.draw.line(surf, (22, 20, 27), (px, py + T - 1),
+                                         (px + T - 1, py + T - 1))
+                        pygame.draw.line(surf, (22, 20, 27), (px + T - 1, py),
+                                         (px + T - 1, py + T - 1))
+                        if t == 2:
+                            pygame.draw.line(surf, (174, 166, 180),
+                                             (px + 1, py + 1), (px + T - 2, py + 1))
+                            pygame.draw.line(surf, (48, 43, 54),
+                                             (px + 1, py + T - 3), (px + T - 2, py + T - 3))
+                        else:
+                            pygame.draw.line(surf, (145, 137, 150),
+                                             (px + 2, py + 2), (px + T - 3, py + 2))
+                            pygame.draw.rect(surf, (38, 34, 43),
+                                             (px + 2, py + 5, T - 4, T - 8), 1)
         for (dx, dy, kind) in self.decor:
             sx, sy = dx - ox - cx, dy - oy - cy
             if -8 < sx < S.INTERNAL_W and -8 < sy < S.INTERNAL_H:
